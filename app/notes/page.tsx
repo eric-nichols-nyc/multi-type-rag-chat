@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
 import { YoutubeVideoUpload } from '@/components/youtube-video-upload';
 import { PdfUpload } from '@/components/pdf-upload';
+import { TextPaste } from '@/components/text-paste';
+import { WebScrape } from '@/components/web-scrape';
 
 interface Note {
   id: number;
@@ -20,7 +22,7 @@ interface Note {
   updated_at: string;
 }
 
-type UploadType = 'youtube' | 'pdf' | null;
+type UploadType = 'youtube' | 'pdf' | 'text' | 'web' | null;
 
 export default function NotesPage() {
   const router = useRouter();
@@ -75,7 +77,7 @@ export default function NotesPage() {
           <div className="mb-4">
             <h1 className="text-4xl font-bold mb-2">Notes</h1>
             <p className="text-muted-foreground">
-              Create and manage your notes from YouTube videos and PDF documents
+              Create and manage your notes from YouTube videos, PDF documents, web pages, or pasted text
             </p>
           </div>
 
@@ -106,7 +108,7 @@ export default function NotesPage() {
               <CardTitle>Add New Content</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 <Button
                   variant={uploadType === 'youtube' ? 'default' : 'outline'}
                   onClick={() => setUploadType(uploadType === 'youtube' ? null : 'youtube')}
@@ -119,6 +121,18 @@ export default function NotesPage() {
                 >
                   Upload PDF
                 </Button>
+                <Button
+                  variant={uploadType === 'web' ? 'default' : 'outline'}
+                  onClick={() => setUploadType(uploadType === 'web' ? null : 'web')}
+                >
+                  Scrape Web Page
+                </Button>
+                <Button
+                  variant={uploadType === 'text' ? 'default' : 'outline'}
+                  onClick={() => setUploadType(uploadType === 'text' ? null : 'text')}
+                >
+                  Paste Text
+                </Button>
               </div>
 
               {uploadType === 'youtube' && (
@@ -130,6 +144,18 @@ export default function NotesPage() {
               {uploadType === 'pdf' && (
                 <div className="mt-4">
                   <PdfUpload onPdfProcessed={handleProcessed} />
+                </div>
+              )}
+
+              {uploadType === 'web' && (
+                <div className="mt-4">
+                  <WebScrape onWebProcessed={handleProcessed} />
+                </div>
+              )}
+
+              {uploadType === 'text' && (
+                <div className="mt-4">
+                  <TextPaste onTextProcessed={handleProcessed} />
                 </div>
               )}
             </CardContent>
@@ -145,7 +171,7 @@ export default function NotesPage() {
             <CardContent>
               <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p className="text-muted-foreground">
-                No notes yet. Add a YouTube video or upload a PDF to get started!
+                No notes yet. Add a YouTube video, upload a PDF, scrape a web page, or paste text to get started!
               </p>
             </CardContent>
           </Card>
