@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getYouTubeTranscript, extractVideoId, chunkText } from '@/lib/youtube';
+import { getYouTubeTranscript, getYouTubeTranscriptWithTimestamps, extractVideoId, chunkText, getYouTubeVideoTitle } from '@/lib/youtube';
 import { sql } from '@/lib/db';
 import { storeChunkWithEmbedding } from '@/lib/embeddings';
 import { ChatOpenAI } from '@langchain/openai';
@@ -24,9 +24,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check if video already exists (by source_id)
+    // Check if video already exists (by source_id and source_type)
     const existingNote = await sql`
-      SELECT * FROM notes WHERE source_id = ${videoId} AND 'youtube' = ANY(tags)
+      SELECT * FROM notes
+      WHERE source_id = ${videoId}
+      AND (source_type = 'youtube' OR 'youtube' = ANY(tags))
     `;
 
     if (existingNote.length > 0) {
@@ -38,8 +40,12 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Fetch transcript
-    const transcript = await getYouTubeTranscript(videoUrl);
+    // Fetch video title and transcript in parallel
+    const [title, transcript, transcriptSegments] = await Promise.all([
+      getYouTubeVideoTitle(videoUrl),
+      getYouTubeTranscript(videoUrl),
+      getYouTubeTranscriptWithTimestamps(videoUrl),
+    ]);
 
     // Generate summary using LangChain
     const llm = new ChatOpenAI({
@@ -54,26 +60,36 @@ export async function POST(req: NextRequest) {
 
     // Store as note with youtube tag
     const result = await sql`
-      INSERT INTO notes (title, content, tags, source_id, summary)
-      VALUES (${videoUrl}, ${transcript}, ARRAY['youtube']::TEXT[], ${videoId}, ${summary})
-      RETURNING id, title, content, tags, source_id, summary, created_at, updated_at
+      INSERT INTO notes (title, content, tags, source_id, source_type, summary)
+      VALUES (${title}, ${transcript}, ARRAY['youtube']::TEXT[], ${videoId}, 'youtube', ${summary})
+      RETURNING id, title, content, tags, source_id, source_type, summary, created_at, updated_at
     `;
 
     const noteId = result[0].id;
 
-    // Chunk the transcript
+    // Store transcript segments with timestamps (for display purposes)
+    for (let i = 0; i < transcriptSegments.length; i++) {
+      const segment = transcriptSegments[i];
+      await sql`
+        INSERT INTO transcript_segments (note_id, text, start_time, duration, segment_index)
+        VALUES (${noteId}, ${segment.text}, ${segment.offset}, ${segment.duration}, ${i})
+      `;
+    }
+
+    // Chunk the transcript for semantic search (no timestamps needed)
     const chunks = chunkText(transcript, 1000, 200);
 
-    // Store chunks with embeddings
+    // Store chunks with embeddings (for semantic search)
     for (let i = 0; i < chunks.length; i++) {
       await storeChunkWithEmbedding(noteId, chunks[i], i);
     }
 
     return NextResponse.json({
       id: noteId,
-      title: videoUrl,
+      title: result[0].title,
       summary,
       chunksProcessed: chunks.length,
+      segmentsProcessed: transcriptSegments.length,
       message: 'Video processed successfully',
     });
   } catch (error: any) {

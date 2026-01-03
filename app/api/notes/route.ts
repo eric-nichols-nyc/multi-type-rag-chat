@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     if (tag) {
       // Filter by tag
       notes = await sql`
-        SELECT id, title, content, tags, source_id, summary, created_at, updated_at
+        SELECT id, title, content, tags, source_id, source_type, summary, created_at, updated_at
         FROM notes
         WHERE ${tag} = ANY(tags)
         ORDER BY updated_at DESC
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     } else {
       // Get all notes
       notes = await sql`
-        SELECT id, title, content, tags, source_id, summary, created_at, updated_at
+        SELECT id, title, content, tags, source_id, source_type, summary, created_at, updated_at
         FROM notes
         ORDER BY updated_at DESC
       `;
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     const result = await sql`
       INSERT INTO notes (title, content, tags)
       VALUES (${title}, ${content}, ${tagsArray}::TEXT[])
-      RETURNING id, title, content, tags, source_id, summary, created_at, updated_at
+      RETURNING id, title, content, tags, source_id, source_type, summary, created_at, updated_at
     `;
 
     const noteId = result[0].id;
