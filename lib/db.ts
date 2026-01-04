@@ -18,6 +18,7 @@ export const initDB = async () => {
       source_id TEXT,
       source_type TEXT,
       summary TEXT,
+      file_url TEXT,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
@@ -87,6 +88,7 @@ export interface Note {
   source_id: string | null;
   source_type: string | null; // 'youtube' | 'pdf' | etc.
   summary: string | null;
+  file_url: string | null;
   created_at: Date;
   updated_at: Date;
 }

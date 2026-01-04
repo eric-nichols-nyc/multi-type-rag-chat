@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     if (tag) {
       // Filter by tag
       notes = await sql`
-        SELECT id, title, content, tags, source_id, source_type, summary, created_at, updated_at
+        SELECT id, title, content, tags, source_id, source_type, summary, file_url, created_at, updated_at
         FROM notes
         WHERE ${tag} = ANY(tags)
         ORDER BY updated_at DESC
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     } else {
       // Get all notes
       notes = await sql`
-        SELECT id, title, content, tags, source_id, source_type, summary, created_at, updated_at
+        SELECT id, title, content, tags, source_id, source_type, summary, file_url, created_at, updated_at
         FROM notes
         ORDER BY updated_at DESC
       `;

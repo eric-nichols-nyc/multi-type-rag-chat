@@ -233,6 +233,7 @@ export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
     const file = formData.get('file') as File;
+    const fileUrl = formData.get('fileUrl') as string | null;
 
     if (!file) {
       return NextResponse.json(
@@ -294,11 +295,11 @@ export async function POST(req: NextRequest) {
     const summaryResponse = await llm.invoke(summaryPrompt);
     const summary = summaryResponse.content.toString();
 
-    // Store as note with pdf tag
+    // Store as note with pdf tag and file_url
     const result = await sql`
-      INSERT INTO notes (title, content, tags, source_id, source_type, summary)
-      VALUES (${title}, ${pdfText}, ARRAY['pdf']::TEXT[], ${pdfId}, 'pdf', ${summary})
-      RETURNING id, title, content, tags, source_id, source_type, summary, created_at, updated_at
+      INSERT INTO notes (title, content, tags, source_id, source_type, summary, file_url)
+      VALUES (${title}, ${pdfText}, ARRAY['pdf']::TEXT[], ${pdfId}, 'pdf', ${summary}, ${fileUrl || null})
+      RETURNING id, title, content, tags, source_id, source_type, summary, file_url, created_at, updated_at
     `;
 
     const noteId = result[0].id;

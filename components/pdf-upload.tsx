@@ -34,6 +34,9 @@ export function PdfUpload({ onPdfProcessed }: PdfUploadProps) {
       const formData = new FormData();
       formData.append('file', file);
 
+      // Include the UploadThing URL in the form data
+      formData.append('fileUrl', uploadedFile.url);
+
       const response = await fetch('/api/process-pdf', {
         method: 'POST',
         body: formData,

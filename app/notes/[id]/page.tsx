@@ -2,17 +2,31 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { NoteChatInterface } from '@/components/note-chat-interface';
 import { ArrowLeft } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
+
+// Dynamically import PdfViewer with SSR disabled
+const PdfViewer = dynamic(() => import('@/components/pdf-viewer').then(mod => ({ default: mod.PdfViewer })), {
+  ssr: false,
+  loading: () => <div className="flex items-center justify-center h-full">Loading PDF viewer...</div>
+});
+
+// Dynamically import ReactMarkdown (only needed for non-PDF notes)
+const ReactMarkdown = dynamic(() => import('react-markdown'), {
+  ssr: false,
+});
 
 interface Note {
   id: number;
   title: string;
   content: string;
   summary: string | null;
+  source_type: string | null;
+  source_id: string | null;
+  file_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -112,10 +126,17 @@ export default function NoteDetailPage() {
                   Updated: {formatDate(note.updated_at)}
                 </p>
               </CardHeader>
-              <CardContent className="flex-1 overflow-y-auto min-h-0">
-                <div className="prose prose-sm max-w-none dark:prose-invert">
-                  <ReactMarkdown>{note.summary || note.content}</ReactMarkdown>
-                </div>
+              <CardContent className="flex-1 overflow-y-auto min-h-0 p-0">
+                {note.source_type === 'pdf' ? (
+                  <PdfViewer
+                    height="100%"
+                    fileUrl={note.file_url || `/api/notes/${note.id}/pdf`}
+                  />
+                ) : (
+                  <div className="p-6 prose prose-sm max-w-none dark:prose-invert">
+                    <ReactMarkdown>{note.summary || note.content}</ReactMarkdown>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
