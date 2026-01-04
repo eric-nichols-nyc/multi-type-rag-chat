@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { setSnapshotId } from '@/lib/brightdata-url-mapping';
 
 export const runtime = 'nodejs';
 
@@ -125,6 +126,10 @@ export async function POST(req: NextRequest) {
 
     if (!snapshotId) {
       console.warn('No snapshot_id in Bright Data response:', responseData);
+    } else {
+      // Store URL -> snapshot_id mapping for later lookup
+      setSnapshotId(validUrl, snapshotId);
+      console.log(`Stored mapping: URL ${validUrl} -> snapshot_id ${snapshotId}`);
     }
 
     // Return success response

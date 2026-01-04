@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +12,7 @@ interface BrightDataWebScrapeProps {
 }
 
 export function BrightDataWebScrape({ onWebProcessed }: BrightDataWebScrapeProps) {
+  const router = useRouter();
   const [url, setUrl] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
@@ -27,40 +29,49 @@ export function BrightDataWebScrape({ onWebProcessed }: BrightDataWebScrapeProps
     };
   }, []);
 
-  // Poll status endpoint every second
-  // useEffect(() => {
-  //   if (!currentSnapshotId) return;
+  // Poll for note ID every second and redirect when ready
+  useEffect(() => {
+    if (!currentSnapshotId) return;
 
-  //   // Clear any existing interval
-  //   if (pollingIntervalRef.current) {
-  //     clearInterval(pollingIntervalRef.current);
-  //   }
+    // Clear any existing interval
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+    }
 
-  //   // Start polling
-  //   pollingIntervalRef.current = setInterval(async () => {
-  //     try {
-  //       const response = await fetch('/api/webhooks/brightdata/status', {
-  //         method: 'POST',
-  //         headers: {
-  //           'Content-Type': 'application/json',
-  //         },
-  //         body: JSON.stringify({ snapshotId: currentSnapshotId }),
-  //       });
-  //       const data = await response.json();
-  //       console.log('Polling status response:', data);
-  //     } catch (err) {
-  //       console.error('Error polling status:', err);
-  //     }
-  //   }, 1000); // Poll every second
+    // Start polling for note ID
+    pollingIntervalRef.current = setInterval(async () => {
+      try {
+        const response = await fetch(`/api/brightdata-note/${currentSnapshotId}`);
+        const data = await response.json();
+        console.log('Polling note ID response:', data);
 
-  //   // Cleanup on unmount or when snapshotId changes
-  //   return () => {
-  //     if (pollingIntervalRef.current) {
-  //       clearInterval(pollingIntervalRef.current);
-  //       pollingIntervalRef.current = null;
-  //     }
-  //   };
-  // }, [currentSnapshotId]);
+        if (data.ready && data.noteId) {
+          // Note is ready! Stop polling and redirect
+          if (pollingIntervalRef.current) {
+            clearInterval(pollingIntervalRef.current);
+            pollingIntervalRef.current = null;
+          }
+
+          // Call the callback to update parent and redirect
+          onWebProcessed({
+            id: data.noteId,
+            title: '', // Will be loaded from the note page
+            summary: '', // Will be loaded from the note page
+          });
+        }
+      } catch (err) {
+        console.error('Error polling note ID:', err);
+      }
+    }, 1000); // Poll every second
+
+    // Cleanup on unmount or when snapshotId changes
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    };
+  }, [currentSnapshotId, onWebProcessed]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
