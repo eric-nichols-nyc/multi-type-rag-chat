@@ -9,6 +9,7 @@ import { YoutubeVideoUpload } from '@/components/youtube-video-upload';
 import { PdfUpload } from '@/components/pdf-upload';
 import { TextPaste } from '@/components/text-paste';
 import { WebScrape } from '@/components/web-scrape';
+import { BrightDataWebScrape } from '@/components/brightdata-web-scrape';
 
 interface Note {
   id: number;
@@ -22,7 +23,7 @@ interface Note {
   updated_at: string;
 }
 
-type UploadType = 'youtube' | 'pdf' | 'text' | 'web' | null;
+type UploadType = 'youtube' | 'pdf' | 'text' | 'web' | 'web-brightdata' | null;
 
 export default function NotesPage() {
   const router = useRouter();
@@ -125,13 +126,19 @@ export default function NotesPage() {
                   variant={uploadType === 'web' ? 'default' : 'outline'}
                   onClick={() => setUploadType(uploadType === 'web' ? null : 'web')}
                 >
-                  Scrape Web Page
+                  Scrape Web Page with Firecrawl
                 </Button>
                 <Button
                   variant={uploadType === 'text' ? 'default' : 'outline'}
                   onClick={() => setUploadType(uploadType === 'text' ? null : 'text')}
                 >
                   Paste Text
+                </Button>
+                <Button
+                  variant={uploadType === 'web-brightdata' ? 'default' : 'outline'}
+                  onClick={() => setUploadType(uploadType === 'web-brightdata' ? null : 'web-brightdata')}
+                >
+                  Scrape with Bright Data
                 </Button>
               </div>
 
@@ -156,6 +163,12 @@ export default function NotesPage() {
               {uploadType === 'text' && (
                 <div className="mt-4">
                   <TextPaste onTextProcessed={handleProcessed} />
+                </div>
+              )}
+
+              {uploadType === 'web-brightdata' && (
+                <div className="mt-4">
+                  <BrightDataWebScrape onWebProcessed={handleProcessed} />
                 </div>
               )}
             </CardContent>
